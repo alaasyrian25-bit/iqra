@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f6b52">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>اقرأ - محو الأمية للكبار</title>
+<style>
+:root{--bg:#f6f3ec;--card:#fff;--ink:#17241f;--main:#0f6b52;--on:#fff;--line:#d8d1c2;--ok:#c9efd6;--no:#f8d3cd}
+@media(prefers-color-scheme:dark){:root{--bg:#121816;--card:#1d2623;--ink:#f1f1ea;--main:#5cc9a7;--on:#08221a;--line:#35433e;--ok:#1f5a38;--no:#6b2d26}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,"Noto Naskh Arabic",Arial,sans-serif;font-size:21px;line-height:1.8}
+main{max-width:720px;margin:auto;padding:16px}
+h1{margin:8px 0;text-align:center;color:var(--main)}
+h2{margin:8px 0;text-align:center}
+button{font:inherit;color:inherit;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:10px 14px;cursor:pointer;min-height:60px}
+button:focus-visible{outline:4px solid var(--main)}
+.primary{background:var(--main);color:var(--on);border-color:var(--main);font-weight:bold}
+.list{display:grid;gap:12px}
+.list button{display:flex;gap:14px;align-items:center;text-align:right;font-size:24px}
+.icon{font-size:38px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:10px}
+.grid button{font-size:42px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cards .mid{font-size:34px}
+.bar{height:28px;background:var(--line);border-radius:14px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--main)}
+.pct{margin-inline-start:auto;font-size:18px}
+.cert{border:8px double var(--main)}
+input{font:inherit;width:100%;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);text-align:center}
+button:disabled{opacity:.5;cursor:default}
+.confetti{position:fixed;top:-40px;font-size:28px;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media(prefers-reduced-motion:reduce){.confetti{display:none}}
+.forms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.seen{border-color:var(--main)!important;border-width:4px!important}
+.card{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:16px;text-align:center;margin:12px 0}
+.big{font-size:100px;line-height:1.6}
+.mid{font-size:52px;line-height:1.9}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.row>*{flex:1;min-width:90px}
+.ok{background:var(--ok)!important}.no{background:var(--no)!important}
+#msg{min-height:40px;text-align:center;font-weight:bold}
+.note{font-size:17px;border:2px dashed var(--line);border-radius:12px;padding:8px 12px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+// letter, name, word, picture, joinsNext
+const L=[["أ","أَلِف","أَرْنَب","🐇",0],["ب","بَاء","بَطَّة","🦆",1],["ت","تَاء","تُفَّاحَة","🍎",1],["ث","ثَاء","ثَعْلَب","🦊",1],["ج","جِيم","جَمَل","🐪",1],["ح","حَاء","حِصَان","🐎",1],["خ","خَاء","خُبْز","🍞",1],["د","دَال","دِيك","🐓",0],["ذ","ذَال","ذُرَة","🌽",0],["ر","رَاء","رَجُل","👨",0],["ز","زَاي","زَهْرَة","🌸",0],["س","سِين","سَمَكَة","🐟",1],["ش","شِين","شَمْس","☀️",1],["ص","صَاد","صُنْدُوق","📦",1],["ض","ضَاد","ضِفْدَع","🐸",1],["ط","طَاء","طَائِرَة","✈️",1],["ظ","ظَاء","ظَرْف","✉️",1],["ع","عَيْن","عَيْن","👁️",1],["غ","غَيْن","غَزَال","🦌",1],["ف","فَاء","فِيل","🐘",1],["ق","قَاف","قَلَم","🖊️",1],["ك","كَاف","كِتَاب","📘",1],["ل","لَام","لَيْمُون","🍋",1],["م","مِيم","مِفْتَاح","🔑",1],["ن","نُون","نَخْلَة","🌴",1],["ه","هَاء","هِلَال","🌙",1],["و","وَاو","وَرْدَة","🌹",0],["ي","يَاء","يَد","✋",1]];
+// word, parts
+const W=[["دَرَسَ",["دَ","رَ","سَ"]],["زَرَعَ",["زَ","رَ","عَ"]],["كَتَبَ",["كَ","تَ","بَ"]],["أَكَلَ",["أَ","كَ","لَ"]],["بَاب",["بَا","ب"]],["دَار",["دَا","ر"]],["نُور",["نُو","ر"]],["فِيل",["فِي","ل"]],["قَلَم",["قَ","لَ","م"]],["مَاما",["مَا","ما"]],["بَابا",["بَا","با"]],["سُوق",["سُو","ق"]]];
+const S=["أَنَا أَقْرَأُ.","هٰذَا بَابٌ.","هٰذَا قَلَمٌ.","أَبِي زَرَعَ.","أُمِّي تَكْتُبُ.","أَنَا أَذْهَبُ إِلَى السُّوقِ.","الْعِلْمُ نُورٌ."];
+const LIFE=[["دُخُول","🚪"],["خُرُوج","🏃"],["خَطَر","⚠️"],["مَمْنُوع","⛔"],["صَيْدَلِيَّة","💊"],["مُسْتَشْفَى","🏥"],["مَدْرَسَة","🏫"],["شُرْطَة","👮"],["إِسْعَاف","🚑"],["مَوْقِف","🚌"],["رِجَال","🚹"],["سَيِّدَات","🚺"]];
+const N=[["٠","صِفْر"],["١","وَاحِد"],["٢","اِثْنَان"],["٣","ثَلَاثَة"],["٤","أَرْبَعَة"],["٥","خَمْسَة"],["٦","سِتَّة"],["٧","سَبْعَة"],["٨","ثَمَانِيَة"],["٩","تِسْعَة"],["١٠","عَشَرَة"]];
+
+const app=document.getElementById('app');
+// progress: one key per finished item
+function load(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
+function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+let done=new Set(load('iqra-done',load('iqra-seen',[]).map(i=>'L'+i)));
+let who=load('iqra-name','');
+const PARTS={L:L.length,H:7,W:W.length,S:S.length,N:N.length,F:LIFE.length};
+function mark(k){if(!done.has(k)){done.add(k);store('iqra-done',[...done])}}
+const count=p=>[...Array(PARTS[p]).keys()].filter(i=>done.has(p+i)).length;
+const lessonsDone=()=>Object.keys(PARTS).every(p=>count(p)===PARTS[p]);
+// lessons = 90%, passing the final test = last 10%
+function percent(){
+  const all=Object.values(PARTS).reduce((a,b)=>a+b,0),got=Object.keys(PARTS).reduce((a,p)=>a+count(p),0);
+  return Math.floor(got*90/all)+(done.has('PASS')?10:0);
+}
+const bar=v=>`<div class="bar" role="progressbar" aria-valuenow="${v}" aria-valuemin="0" aria-valuemax="100"><i style="width:${v}%"></i></div>`;
+const firstLeft=p=>{const i=[...Array(PARTS[p]).keys()].find(i=>!done.has(p+i));return i===undefined?0:i};
+
+const synth=window.speechSynthesis;
+let voice=null;
+function findVoice(){if(synth)voice=synth.getVoices().find(v=>/^ar/i.test(v.lang))||null}
+findVoice();if(synth)synth.onvoiceschanged=findVoice;
+let REC={};
+fetch('audio.json').then(r=>r.ok?r.json():{}).then(d=>REC=d).catch(()=>{});
+let player=null;
+function say(t){
+  if(player)player.pause();
+  if(REC[t]){
+    if(synth)synth.cancel();
+    const m=document.getElementById('msg');
+    player=new Audio(REC[t]);player.play().catch(()=>{if(m)m.textContent='تعذر تشغيل الصوت. اضغط مرة أخرى.'});return;
+  }
+  findVoice();
+  if(synth){synth.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ar-SA';if(voice){u.voice=voice;u.lang=voice.lang}u.rate=.7;synth.speak(u)}
+  const m=document.getElementById('msg');
+  if(m&&!voice)m.textContent='إذا لم تسمع صوتًا، اطلب من المساعد أن يقرأ: '+t;
+}
+function el(tag,html,cls,fn){const e=document.createElement(tag);e.innerHTML=html;if(cls)e.className=cls;if(fn)e.onclick=fn;if(tag==='button')e.type='button';return e}
+function add(...n){app.append(...n)}
+function row(...n){const r=el('div','','row');r.append(...n);return r}
+function page(title,back){
+  if(synth)synth.cancel();app.innerHTML='';window.scrollTo(0,0);
+  if(back)add(el('button','🏠 الرئيسية','',home));
+  add(el('h2',title));
+}
+const msg=()=>{const m=el('div','');m.id='msg';m.setAttribute('aria-live','polite');return m};
+
+function home(){
+  page('',false);app.innerHTML='';
+  add(el('h1','📖 اِقْرَأ'),el('p','ابدأ من رقم ١. خذ وقتك، وكرر كل درس.','card'));
+  const v=percent();
+  add(el('div',`<b>إنجازك: ${v}%</b>${bar(v)}`,'card'));
+  const list=el('div','','list');
+  [["🔤","١- الحروف",letters,'L'],["🗣️","٢- الحركات",harakat,'H'],["🧩","٣- تركيب الكلمات",()=>words(firstLeft('W')),'W'],["📝","٤- قراءة الجمل",()=>sentences(firstLeft('S')),'S'],["🔢","٥- الأرقام",numbers,'N'],["🚏","٦- كلمات في الشارع",life,'F'],["⭐","تمرين",()=>quiz(0,0)]]
+  .forEach(([i,t,f,p])=>{
+    const st=p?(count(p)===PARTS[p]?'✅':`${count(p)} من ${PARTS[p]}`):'';
+    list.append(el('button',`<span class="icon">${i}</span><span>${t}</span><span class="pct">${st}</span>`,'',f))});
+  const open=lessonsDone();
+  const f=el('button',`<span class="icon">${open?'🏆':'🔒'}</span><span>الاختبار الأخير</span><span class="pct">${done.has('PASS')?'✅':''}</span>`,'',finalStart);
+  f.disabled=!open;list.append(f);
+  if(done.has('PASS'))list.append(el('button','🎉 شاهد الاحتفال والشهادة','primary',celebrate));
+  add(list);
+  if(!open)add(el('p','🔒 أكمل الدروس الستة ليفتح الاختبار الأخير.','note'));
+  add(el('p','للمساعد: الصوت يعتمد على وجود صوت عربي في الجهاز. اجلس مع المتعلم في أول الدروس، وصحح له النطق. درس قصير (١٥–٢٠ دقيقة) كل يوم يكفي للبداية.','note'));
+  installUI();
+  const reset=el('button','🔄 متعلم جديد (مسح الإنجاز)','',()=>{
+    if(!reset.dataset.sure){reset.dataset.sure=1;reset.textContent='اضغط مرة ثانية لتأكيد المسح';return}
+    done=new Set();who='';store('iqra-done',[]);store('iqra-seen',[]);store('iqra-name','');home()});
+  add(reset);
+}
+function letters(){
+  page('اضغط على الحرف',true);
+  add(el('p',`فتحت ${count('L')} من ${L.length} حرفًا`,'card'));
+  const g=el('div','','grid');
+  L.forEach((l,i)=>g.append(el('button',l[0],done.has('L'+i)?'seen':'',()=>letter(i))));
+  add(g);
+}
+function letter(i){
+  const [c,name,word,pic,j]=L[i];mark('L'+i);
+  page('حرف '+name,true);
+  const top=el('div',`<div class="big">${c}</div><div class="icon">${pic}</div><div class="mid">${word}</div>`,'card');
+  add(top,row(el('button','🔊 اسم الحرف','primary',()=>say(name)),el('button','🔊 الكلمة','primary',()=>say(word))));
+  const b=i===0?'ا':c, z='ـ';
+  const forms=[["وحده",b],["أول الكلمة",j?b+z:b],["وسط الكلمة",j?z+b+z:z+b],["آخر الكلمة",z+b]];
+  add(el('div','<b>أشكال الحرف</b><div class="forms">'+forms.map(f=>`<div><div class="mid">${f[1]}</div><small>${f[0]}</small></div>`).join('')+'</div>','card'),
+  el('p','✍️ اكتب الحرف في الكراسة ٥ مرات.','card'),msg());
+  const nav=[];
+  if(i>0)nav.push(el('button','➡️ السابق','',()=>letter(i-1)));
+  nav.push(el('button','كل الحروف','',letters));
+  if(i<L.length-1)nav.push(el('button','التالي ⬅️','',()=>letter(i+1)));
+  add(row(...nav));
+  say(name);
+}
+function harakat(){
+  page('الحركات',true);
+  add(el('p','اختر حرفًا، ثم اضغط على كل شكل من الأشكال السبعة وكرره.','card'));
+  const out=el('div','');
+  function show(i){
+    out.innerHTML='';const c=L[i][0];
+    const items=i===0?[["فتحة","أَ"],["ضمة","أُ"],["كسرة","إِ"],["سكون","أْ"],["مد بالألف","آ"],["مد بالواو","أُو"],["مد بالياء","إِي"]]
+    :[["فتحة",c+"َ"],["ضمة",c+"ُ"],["كسرة",c+"ِ"],["سكون",c+"ْ"],["مد بالألف",c+"َ"+"ا"],["مد بالواو",c+"ُ"+"و"],["مد بالياء",c+"ِ"+"ي"]];
+    const r=el('div','','row');
+    items.forEach(([n,t],h)=>r.append(el('button',`<div class="mid">${t}</div><small>${n}</small>`,done.has('H'+h)?'seen':'',function(){
+      mark('H'+h);this.classList.add('seen');
+      if(n==='سكون'){say('سكون')}else say(t)})));
+    out.append(r);
+  }
+  const g=el('div','','grid');
+  L.forEach((l,i)=>g.append(el('button',l[0],'',()=>{show(i);out.scrollIntoView()})));
+  show(1);add(out,msg(),el('h2','الحروف'),g);
+}
+function words(i){
+  const [w,parts]=W[i];page(`ركّب الكلمة (${i+1} من ${W.length})`,true);
+  add(el('p','اقرأ كل جزء وحده، ثم اقرأ الكلمة كلها.','card'),
+  row(...parts.map(p=>el('button',`<span class="mid">${p}</span>`,'',()=>say(p)))));
+  const full=el('div','<div class="big">؟</div>','card');
+  add(full,el('button','👀 أظهر الكلمة واسمعها','primary',()=>{mark('W'+i);full.innerHTML=`<div class="big">${w}</div>`;say(w)}),msg(),
+  row(el('button','التالي ⬅️','',()=>i+1<W.length?words(i+1):home())));
+}
+function sentences(i){
+  page(`اقرأ الجملة (${i+1} من ${S.length})`,true);
+  add(el('div',`<div class="mid">${S[i]}</div>`,'card'),el('p','حاول أن تقرأ وحدك أولًا، وبعدها اسمع.'),
+  row(el('button','🔊 اسمع الجملة','primary',()=>say(S[i]))),
+  row(el('button','👆 كلمة كلمة','',function(){this.onclick=null;const r=row(...S[i].replace('.','').split(' ').map(x=>el('button',x,'',()=>say(x))));document.getElementById('msg').before(r)})),
+  msg(),row(el('button','✅ قرأتها، التالي','',()=>{mark('S'+i);i+1<S.length?sentences(i+1):home()})));
+}
+function numbers(){
+  page('الأرقام',true);const r=el('div','','row');
+  N.forEach(([d,n],i)=>r.append(el('button',`<div class="mid">${d}</div><small>${n}</small>`,done.has('N'+i)?'seen':'',function(){mark('N'+i);this.classList.add('seen');say(n)})));
+  add(r,msg(),el('p','تدريب: اقرأ أرقام هاتف شخص تعرفه، وأسعار الأشياء.','card'));
+}
+function life(){
+  page('كلمات تراها كل يوم',true);const r=el('div','','cards');
+  LIFE.forEach(([w,p],i)=>r.append(el('button',`<div class="icon">${p}</div><div class="mid">${w}</div>`,done.has('F'+i)?'seen':'',function(){mark('F'+i);this.classList.add('seen');say(w)})));
+  add(r,msg());
+}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[a[i],a[k]]=[a[k],a[i]]}return a}
+function quiz(n,score){
+  const total=10;
+  if(n===total){page('انتهى التمرين',true);add(el('div',`<div class="icon">🌟</div>إجاباتك الصحيحة من أول مرة: ${score} من ${total}<br>أحسنت على المحاولة!`,'card'),el('button','🔁 تمرين جديد','primary',()=>quiz(0,0)));return}
+  const i=Math.floor(Math.random()*L.length);
+  const opts=shuffle([i,...shuffle([...L.keys()].filter(k=>k!==i)).slice(0,2)]);
+  page(`سؤال ${n+1} من ${total}`,true);
+  add(el('div',`<div class="big">${L[i][3]}</div><div>بأي حرف تبدأ هذه الكلمة؟</div>`,'card'),el('button','🔊 اسمع الكلمة','',()=>say(L[i][2])));
+  let first=true,done=false;
+  const next=el('button','التالي ⬅️','primary',()=>quiz(n+1,score));next.hidden=true;
+  setTimeout(()=>{if(next.isConnected&&!done)say(L[i][2])},100);
+  add(row(...opts.map(k=>{const b=el('button',`<span class="mid">${L[k][0]}</span>`,'',()=>{
+    if(done)return;const m=document.getElementById('msg');
+    if(k===i){done=true;if(first)score++;b.classList.add('ok');m.textContent='✅ صحيح! '+L[i][2];next.hidden=false}
+    else{first=false;b.classList.add('no');m.textContent='❌ حاول مرة أخرى'}});return b})),msg(),row(next));
+}
+// final test: 5 first-letter + 5 word-reading questions, 8 of 10 to pass
+const NEED=8;
+function pick(len,i){return shuffle([i,...shuffle([...Array(len).keys()].filter(k=>k!==i)).slice(0,2)])}
+function finalStart(){
+  if(!lessonsDone())return home();
+  const qs=shuffle([
+    ...shuffle([...L.keys()]).slice(0,5).map(i=>({pic:L[i][3],ask:'بأي حرف تبدأ هذه الكلمة؟',hint:L[i][2],opts:pick(L.length,i).map(k=>[L[k][0],k===i])})),
+    ...shuffle([...LIFE.keys()]).slice(0,5).map(i=>({pic:LIFE[i][1],ask:'اقرأ، ثم اختر الكلمة التي تناسب الصورة',opts:pick(LIFE.length,i).map(k=>[LIFE[k][0],k===i])}))]);
+  finalQ(qs,0,0);
+}
+function finalQ(qs,n,score){
+  if(n===qs.length){
+    if(score>=NEED){mark('PASS');return celebrate()}
+    page('نتيجة الاختبار',true);
+    add(el('div',`<div class="icon">💪</div>أجبت ${score} من ${qs.length} إجابة صحيحة.<br>تحتاج إلى ${NEED}. راجع الدروس وحاول مرة أخرى.`,'card'),el('button','🔁 أعد الاختبار','primary',finalStart));return;
+  }
+  const q=qs[n];page(`الاختبار الأخير: ${n+1} من ${qs.length}`,true);
+  add(el('div',`<div class="big">${q.pic}</div><div>${q.ask}</div>`,'card'));
+  if(q.hint)add(el('button','🔊 اسمع الكلمة','',()=>say(q.hint)));
+  add(row(...q.opts.map(([t,right])=>el('button',`<span class="mid">${t}</span>`,'',()=>finalQ(qs,n+1,score+(right?1:0))))),msg());
+}
+function confetti(){
+  const c=['🎉','🎊','⭐','🌟','🎈','👏','🌹'];
+  for(let i=0;i<80;i++){
+    const e=el('span',c[i%c.length],'confetti');e.setAttribute('aria-hidden','true');
+    e.style.left=Math.random()*92+'%';e.style.animationDuration=3+Math.random()*3+'s';e.style.animationDelay=Math.random()*2+'s';
+    e.onanimationend=()=>e.remove();app.append(e);
+  }
+}
+// short victory tune; browsers may block it without a tap
+function tune(){
+  try{const a=new (window.AudioContext||window.webkitAudioContext)();
+    [523,659,784,1047,784,1047].forEach((f,i)=>{const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+i*.18;
+      o.frequency.value=f;g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+(i===5?.8:.17));
+      o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+(i===5?.8:.17))});
+    setTimeout(()=>a.close(),2500)}catch(e){}
+}
+function celebrate(){
+  if(percent()<100)return home();
+  page('🎉 مَبْرُوك! 🎉',true);
+  const nameEl=el('div','','mid');nameEl.textContent=who;
+  const cert=el('div','<div class="big">🏆</div><div>شهادة إنجاز</div>','card cert');
+  cert.append(nameEl,el('div','<b class="mid">أَصْبَحْتَ مُتَعَلِّمًا لِلُّغَةِ الْعَرَبِيَّةِ</b><br>أتممت برنامج «اِقْرَأ» بنسبة ١٠٠٪<br>⭐⭐⭐'));
+  const input=el('input','');input.placeholder='اكتب اسمك هنا';input.setAttribute('aria-label','اسم المتعلم');input.value=who;
+  input.oninput=()=>{who=input.value;nameEl.textContent=who;store('iqra-name',who)};
+  add(el('div',bar(100)),cert,input,el('p','📸 صوّر الشاشة واحتفظ بشهادتك.'),row(el('button','🎊 احتفل مرة أخرى','primary',()=>{confetti();tune()})));
+  confetti();tune();
+}
+// install and share (only works once the app is hosted on https)
+let installEvent=null,onHome=null;
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;if(onHome&&onHome.isConnected)home()});
+addEventListener('appinstalled',()=>{installEvent=null});
+function installUI(){
+  const box=el('div','','list');onHome=box;
+  if(!standalone){
+    box.append(el('button','📲 ثبّت التطبيق','primary',async()=>{
+      if(installEvent){const e=installEvent;installEvent=null;e.prompt();return}
+      help.hidden=false}));
+  }
+  const help=el('p','للتثبيت على أندرويد: افتح الرابط في كروم، ثم اضغط ⋮ واختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».<br>على آيفون: افتحه في سفاري، ثم زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية».','note');
+  help.hidden=true;box.append(help);
+  if(location.protocol==='https:'){
+    const url=location.origin+location.pathname;
+    const a=el('a','💬 أرسل التطبيق على واتساب');a.href='https://wa.me/?text='+encodeURIComponent('تطبيق «اِقْرَأ» لتعلم القراءة للكبار. افتح الرابط في المتصفح ثم اضغط «ثبّت التطبيق»:\n'+url);
+    a.target='_blank';a.rel='noopener';box.append(a);
+  }
+  add(box);
+}
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+home();
+</script>
+</body>
+</html>

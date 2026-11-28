@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>تسجيل أصوات اقرأ</title>
+<style>body{font-family:Tahoma,Arial;max-width:600px;margin:auto;padding:16px;text-align:center;font-size:20px;line-height:1.8}button{font:inherit;padding:14px;margin:6px;border-radius:14px;border:2px solid #0f6b52;background:#fff;color:#000;min-width:130px}button:disabled{opacity:.4}#text{font-size:56px;margin:12px;line-height:2}</style></head>
+<body><h1>🎙️ تسجيل الأصوات</h1>
+<p>سجّل في مكان هادئ: اضغط «سجّل»، انطق المكتوب، ثم اضغط «إيقاف».</p>
+<p id="count"></p><div id="hint"></div><div id="text"></div>
+<button id="rec">🔴 سجّل</button><button id="play">▶️ اسمع</button><br>
+<button id="prev">➡️ السابق</button><button id="next">التالي ⬅️</button><br>
+<button id="skip">⏭️ أول نص بدون تسجيل</button><button id="save">💾 نزّل audio.json</button>
+<p id="status" aria-live="polite"></p>
+<script>
+// letter, name, word, picture, joinsNext
+const L=[["أ","أَلِف","أَرْنَب","🐇",0],["ب","بَاء","بَطَّة","🦆",1],["ت","تَاء","تُفَّاحَة","🍎",1],["ث","ثَاء","ثَعْلَب","🦊",1],["ج","جِيم","جَمَل","🐪",1],["ح","حَاء","حِصَان","🐎",1],["خ","خَاء","خُبْز","🍞",1],["د","دَال","دِيك","🐓",0],["ذ","ذَال","ذُرَة","🌽",0],["ر","رَاء","رَجُل","👨",0],["ز","زَاي","زَهْرَة","🌸",0],["س","سِين","سَمَكَة","🐟",1],["ش","شِين","شَمْس","☀️",1],["ص","صَاد","صُنْدُوق","📦",1],["ض","ضَاد","ضِفْدَع","🐸",1],["ط","طَاء","طَائِرَة","✈️",1],["ظ","ظَاء","ظَرْف","✉️",1],["ع","عَيْن","عَيْن","👁️",1],["غ","غَيْن","غَزَال","🦌",1],["ف","فَاء","فِيل","🐘",1],["ق","قَاف","قَلَم","🖊️",1],["ك","كَاف","كِتَاب","📘",1],["ل","لَام","لَيْمُون","🍋",1],["م","مِيم","مِفْتَاح","🔑",1],["ن","نُون","نَخْلَة","🌴",1],["ه","هَاء","هِلَال","🌙",1],["و","وَاو","وَرْدَة","🌹",0],["ي","يَاء","يَد","✋",1]];
+// word, parts
+const W=[["دَرَسَ",["دَ","رَ","سَ"]],["زَرَعَ",["زَ","رَ","عَ"]],["كَتَبَ",["كَ","تَ","بَ"]],["أَكَلَ",["أَ","كَ","لَ"]],["بَاب",["بَا","ب"]],["دَار",["دَا","ر"]],["نُور",["نُو","ر"]],["فِيل",["فِي","ل"]],["قَلَم",["قَ","لَ","م"]],["مَاما",["مَا","ما"]],["بَابا",["بَا","با"]],["سُوق",["سُو","ق"]]];
+const S=["أَنَا أَقْرَأُ.","هٰذَا بَابٌ.","هٰذَا قَلَمٌ.","أَبِي زَرَعَ.","أُمِّي تَكْتُبُ.","أَنَا أَذْهَبُ إِلَى السُّوقِ.","الْعِلْمُ نُورٌ."];
+const LIFE=[["دُخُول","🚪"],["خُرُوج","🏃"],["خَطَر","⚠️"],["مَمْنُوع","⛔"],["صَيْدَلِيَّة","💊"],["مُسْتَشْفَى","🏥"],["مَدْرَسَة","🏫"],["شُرْطَة","👮"],["إِسْعَاف","🚑"],["مَوْقِف","🚌"],["رِجَال","🚹"],["سَيِّدَات","🚺"]];
+const N=[["٠","صِفْر"],["١","وَاحِد"],["٢","اِثْنَان"],["٣","ثَلَاثَة"],["٤","أَرْبَعَة"],["٥","خَمْسَة"],["٦","سِتَّة"],["٧","سَبْعَة"],["٨","ثَمَانِيَة"],["٩","تِسْعَة"],["١٠","عَشَرَة"]];
+
+
+const items=[],used=new Set();
+function push(t,hint){if(!used.has(t)){used.add(t);items.push([t,hint||''])}}
+L.forEach(l=>push(l[1],'اسم الحرف'));
+L.forEach(l=>push(l[2]));
+W.forEach(([w,p])=>{p.forEach(x=>push(x,'جزء من كلمة'));push(w)});
+S.forEach(s=>{push(s);s.replace('.','').split(' ').forEach(x=>push(x))});
+N.forEach(n=>push(n[1],'رقم'));
+LIFE.forEach(l=>push(l[0]));
+push('سكون','اسم الحركة');
+['أَ','أُ','إِ','آ','أُو','إِي'].forEach(t=>push(t,'حركات'));
+L.slice(1).forEach(([c])=>['\u064E','\u064F','\u0650','\u064Eا','\u064Fو','\u0650ي'].forEach(h=>push(c+h,'حركات')));
+
+const $=id=>document.getElementById(id);
+let all={},i=0,media=null,db=null;
+function show(){
+  const [t,h]=items[i];$('text').textContent=t;$('hint').textContent=h;
+  $('count').textContent=`النص ${i+1} من ${items.length} — المسجل: ${Object.keys(all).length}`;
+  $('play').disabled=!all[t];
+}
+// recordings are kept in this browser so you can stop and continue later
+const open_=indexedDB.open('iqra-rec',1);
+open_.onupgradeneeded=()=>open_.result.createObjectStore('a');
+open_.onsuccess=()=>{db=open_.result;const c=db.transaction('a').objectStore('a').openCursor();
+  c.onsuccess=()=>{const r=c.result;if(r){all[r.key]=r.value;r.continue()}else show()}};
+open_.onerror=()=>{$('status').textContent='المتصفح لا يحفظ التسجيلات. لا تغلق الصفحة قبل تنزيل الملف.'};
+// start from an existing audio.json if one is already published
+fetch('audio.json').then(r=>r.ok?r.json():{}).then(d=>{all={...d,...all};show()}).catch(()=>{});
+const lock=v=>['prev','next','skip','save','play'].forEach(id=>$(id).disabled=v);
+$('rec').onclick=async()=>{
+  if(media){media.stop();return}
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    const type=['audio/mp4','audio/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+    const chunks=[],key=items[i][0];
+    media=new MediaRecorder(stream,{...(type?{mimeType:type}:{}),audioBitsPerSecond:48000});
+    media.ondataavailable=e=>chunks.push(e.data);
+    media.onstop=()=>{
+      stream.getTracks().forEach(t=>t.stop());
+      const f=new FileReader();
+      f.onload=()=>{all[key]=f.result;if(db)db.transaction('a','readwrite').objectStore('a').put(f.result,key);
+        media=null;$('rec').textContent='🔴 سجّل';lock(false);show();$('status').textContent='تم الحفظ ✅'};
+      f.readAsDataURL(new Blob(chunks,{type:media.mimeType}));
+    };
+    media.start();lock(true);$('rec').textContent='⏹️ إيقاف';$('status').textContent='جاري التسجيل...';
+  }catch(e){media=null;$('status').textContent='لم يعمل الميكروفون. افتح الصفحة من رابط https في كروم أو سفاري واسمح بالميكروفون.'}
+};
+$('play').onclick=()=>new Audio(all[items[i][0]]).play();
+$('prev').onclick=()=>{i=Math.max(0,i-1);show()};
+$('next').onclick=()=>{i=Math.min(items.length-1,i+1);show()};
+$('skip').onclick=()=>{const k=items.findIndex(x=>!all[x[0]]);if(k>=0){i=k;show()}else $('status').textContent='كل النصوص مسجلة 🎉'};
+$('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(all)],{type:'application/json'}));a.download='audio.json';a.click()};
+show();
+</script></body></html>
