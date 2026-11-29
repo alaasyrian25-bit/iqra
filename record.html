@@ -1,12 +1,14 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>تسجيل أصوات اقرأ</title>
-<style>body{font-family:Tahoma,Arial;max-width:600px;margin:auto;padding:16px;text-align:center;font-size:20px;line-height:1.8}button{font:inherit;padding:14px;margin:6px;border-radius:14px;border:2px solid #0f6b52;background:#fff;color:#000;min-width:130px}button:disabled{opacity:.4}#text{font-size:56px;margin:12px;line-height:2}</style></head>
+<style>body{font-family:Tahoma,Arial;max-width:600px;margin:auto;padding:16px;text-align:center;font-size:20px;line-height:1.8}button{font:inherit;padding:14px;margin:6px;border-radius:14px;border:2px solid #0f6b52;background:#fff;color:#000;min-width:130px}button:disabled{opacity:.4}button.on{background:#0f6b52;color:#fff}#text{font-size:56px;margin:12px;line-height:2}</style></head>
 <body><h1>🎙️ تسجيل الأصوات</h1>
 <p>سجّل في مكان هادئ: اضغط «سجّل»، انطق المكتوب، ثم اضغط «إيقاف».</p>
+<p><b>من يسجل الآن؟</b><br><button id="vf">👩 امرأة</button><button id="vm">👨 رجل</button></p>
 <p id="count"></p><div id="hint"></div><div id="text"></div>
 <button id="rec">🔴 سجّل</button><button id="play">▶️ اسمع</button><br>
 <button id="prev">➡️ السابق</button><button id="next">التالي ⬅️</button><br>
-<button id="skip">⏭️ أول نص بدون تسجيل</button><button id="save">💾 نزّل audio.json</button>
+<button id="skip">⏭️ أول نص بدون تسجيل</button><button id="save"></button>
+<hr><p>بعد التسجيل: نزّل البرنامج في ملف واحد، وفيه الصوتان.</p><button id="single">📦 نزّل البرنامج بالصوت (ملف واحد)</button>
 <p id="status" aria-live="polite"></p>
 <script>
 // letter, name, word, picture, joinsNext
@@ -14,9 +16,14 @@ const L=[["أ","أَلِف","أَرْنَب","🐇",0],["ب","بَاء","بَط�
 // word, parts
 const W=[["دَرَسَ",["دَ","رَ","سَ"]],["زَرَعَ",["زَ","رَ","عَ"]],["كَتَبَ",["كَ","تَ","بَ"]],["أَكَلَ",["أَ","كَ","لَ"]],["بَاب",["بَا","ب"]],["دَار",["دَا","ر"]],["نُور",["نُو","ر"]],["فِيل",["فِي","ل"]],["قَلَم",["قَ","لَ","م"]],["مَاما",["مَا","ما"]],["بَابا",["بَا","با"]],["سُوق",["سُو","ق"]]];
 const S=["أَنَا أَقْرَأُ.","هٰذَا بَابٌ.","هٰذَا قَلَمٌ.","أَبِي زَرَعَ.","أُمِّي تَكْتُبُ.","أَنَا أَذْهَبُ إِلَى السُّوقِ.","الْعِلْمُ نُورٌ."];
-const LIFE=[["دُخُول","🚪"],["خُرُوج","🏃"],["خَطَر","⚠️"],["مَمْنُوع","⛔"],["صَيْدَلِيَّة","💊"],["مُسْتَشْفَى","🏥"],["مَدْرَسَة","🏫"],["شُرْطَة","👮"],["إِسْعَاف","🚑"],["مَوْقِف","🚌"],["رِجَال","🚹"],["سَيِّدَات","🚺"]];
+const STAGE_NAMES=["أماكن وعلامات مهمة","المواصلات والطريق","المحلات والأماكن","لافتات وتنبيهات"];
+const PER=12;
+const LIFE=[
+["دُخُول","🚪"],["خُرُوج","🏃"],["خَطَر","⚠️"],["مَمْنُوع","⛔"],["صَيْدَلِيَّة","💊"],["مُسْتَشْفَى","🏥"],["مَدْرَسَة","🏫"],["شُرْطَة","👮"],["إِسْعَاف","🚑"],["مَوْقِف","🅿️"],["رِجَال","🚹"],["سَيِّدَات","🚺"],
+["قِفْ","🛑"],["إِشَارَة","🚦"],["عُبُور","🚶"],["أُتُوبِيس","🚌"],["مِتْرُو","🚇"],["قِطَار","🚆"],["مَحَطَّة","🚉"],["تَاكْسِي","🚕"],["تَذَاكِر","🎫"],["مَطَار","🛫"],["كُوبْرِي","🌉"],["بَنْزِين","⛽"],
+["مَخْبَز","🥖"],["بِقَالَة","🏪"],["مَطْعَم","🍽️"],["بَنْك","🏦"],["بَرِيد","📮"],["مَسْجِد","🕌"],["كَنِيسَة","⛪"],["جَزَّار","🥩"],["خُضَار","🥬"],["فَاكِهَة","🍎"],["مَلَابِس","👕"],["مَكْتَبَة","📚"],
+["مَفْتُوح","🔓"],["مُغْلَق","🔒"],["طَوَارِئ","🚨"],["مَطَافِئ","🚒"],["حَمَّام","🚻"],["مِصْعَد","🛗"],["كَهْرَبَاء","⚡"],["مِيَاه","🚰"],["اِسْتِعْلَامَات","ℹ️"],["مَمْنُوعُ التَّدْخِين","🚭"],["اِنْتَبِهْ","👀"],["هُدُوء","🤫"]];
 const N=[["٠","صِفْر"],["١","وَاحِد"],["٢","اِثْنَان"],["٣","ثَلَاثَة"],["٤","أَرْبَعَة"],["٥","خَمْسَة"],["٦","سِتَّة"],["٧","سَبْعَة"],["٨","ثَمَانِيَة"],["٩","تِسْعَة"],["١٠","عَشَرَة"]];
-
 
 const items=[],used=new Set();
 function push(t,hint){if(!used.has(t)){used.add(t);items.push([t,hint||''])}}
@@ -31,33 +38,39 @@ push('سكون','اسم الحركة');
 L.slice(1).forEach(([c])=>['\u064E','\u064F','\u0650','\u064Eا','\u064Fو','\u0650ي'].forEach(h=>push(c+h,'حركات')));
 
 const $=id=>document.getElementById(id);
-let all={},i=0,media=null,db=null;
+const NAMES={f:'audio-female.json',m:'audio-male.json'};
+const sets={f:{},m:{}};
+let voice='f',all=sets.f,i=0,media=null,db=null;
 function show(){
   const [t,h]=items[i];$('text').textContent=t;$('hint').textContent=h;
-  $('count').textContent=`النص ${i+1} من ${items.length} — المسجل: ${Object.keys(all).length}`;
+  $('count').textContent=`النص ${i+1} من ${items.length} — المسجل بهذا الصوت: ${items.filter(x=>all[x[0]]).length}`;
   $('play').disabled=!all[t];
+  $('save').textContent='💾 نزّل '+NAMES[voice];
+  $('vf').className=voice==='f'?'on':'';$('vm').className=voice==='m'?'on':'';
 }
+function pickVoice(v){voice=v;all=sets[v];i=0;$('status').textContent='';show()}
+$('vf').onclick=()=>pickVoice('f');$('vm').onclick=()=>pickVoice('m');
 // recordings are kept in this browser so you can stop and continue later
 const open_=indexedDB.open('iqra-rec',1);
 open_.onupgradeneeded=()=>open_.result.createObjectStore('a');
 open_.onsuccess=()=>{db=open_.result;const c=db.transaction('a').objectStore('a').openCursor();
-  c.onsuccess=()=>{const r=c.result;if(r){all[r.key]=r.value;r.continue()}else show()}};
+  c.onsuccess=()=>{const x=c.result;if(x){const k=String(x.key),v=k.slice(0,2);if(v==='f|'||v==='m|')sets[v[0]][k.slice(2)]=x.value;x.continue()}else show()}};
 open_.onerror=()=>{$('status').textContent='المتصفح لا يحفظ التسجيلات. لا تغلق الصفحة قبل تنزيل الملف.'};
-// start from an existing audio.json if one is already published
-fetch('audio.json').then(r=>r.ok?r.json():{}).then(d=>{all={...d,...all};show()}).catch(()=>{});
-const lock=v=>['prev','next','skip','save','play'].forEach(id=>$(id).disabled=v);
+// start from the files already published; newer local recordings win
+['f','m'].forEach(v=>fetch(NAMES[v]).then(x=>x.ok?x.json():{}).then(d=>{for(const k in d)if(!sets[v][k])sets[v][k]=d[k];show()}).catch(()=>{}));
+const lock=v=>['prev','next','skip','save','play','vf','vm','single'].forEach(id=>$(id).disabled=v);
 $('rec').onclick=async()=>{
   if(media){media.stop();return}
   try{
     const stream=await navigator.mediaDevices.getUserMedia({audio:true});
     const type=['audio/mp4','audio/webm'].find(t=>MediaRecorder.isTypeSupported(t));
-    const chunks=[],key=items[i][0];
+    const chunks=[],key=items[i][0],who_=voice;
     media=new MediaRecorder(stream,{...(type?{mimeType:type}:{}),audioBitsPerSecond:48000});
     media.ondataavailable=e=>chunks.push(e.data);
     media.onstop=()=>{
       stream.getTracks().forEach(t=>t.stop());
       const f=new FileReader();
-      f.onload=()=>{all[key]=f.result;if(db)db.transaction('a','readwrite').objectStore('a').put(f.result,key);
+      f.onload=()=>{sets[who_][key]=f.result;if(db)db.transaction('a','readwrite').objectStore('a').put(f.result,who_+'|'+key);
         media=null;$('rec').textContent='🔴 سجّل';lock(false);show();$('status').textContent='تم الحفظ ✅'};
       f.readAsDataURL(new Blob(chunks,{type:media.mimeType}));
     };
@@ -68,6 +81,18 @@ $('play').onclick=()=>new Audio(all[items[i][0]]).play();
 $('prev').onclick=()=>{i=Math.max(0,i-1);show()};
 $('next').onclick=()=>{i=Math.min(items.length-1,i+1);show()};
 $('skip').onclick=()=>{const k=items.findIndex(x=>!all[x[0]]);if(k>=0){i=k;show()}else $('status').textContent='كل النصوص مسجلة 🎉'};
-$('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(all)],{type:'application/json'}));a.download='audio.json';a.click()};
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()}
+$('save').onclick=()=>download(NAMES[voice],JSON.stringify(all),'application/json');
+$('single').onclick=async()=>{
+  const nf=Object.keys(sets.f).length,nm=Object.keys(sets.m).length;
+  if(!nf&&!nm){$('status').textContent='سجّل أولًا، ثم نزّل الملف.';return}
+  try{
+    const x=await fetch('index.html',{cache:'no-store'});if(!x.ok)throw 0;
+    const page=await x.text(),mark='/*EMBED*/null';if(!page.includes(mark))throw 0;
+    const json=JSON.stringify({f:sets.f,m:sets.m,any:{}}).replace(/</g,'\\u003c');
+    download('iqra-with-voice.html',page.replace(mark,()=>json),'text/html');
+    $('status').textContent=`تم ✅ امرأة: ${nf} — رجل: ${nm}`;
+  }catch(e){$('status').textContent='تعذر تجهيز الملف. تأكد من الإنترنت ومن رفع آخر index.html.'}
+};
 show();
 </script></body></html>

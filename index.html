@@ -28,7 +28,7 @@ button:focus-visible{outline:4px solid var(--main)}
 .cards .mid{font-size:34px}
 .bar{height:28px;background:var(--line);border-radius:14px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--main)}
-.pct{margin-inline-start:auto;font-size:18px}
+.pct{white-space:nowrap;margin-inline-start:auto;font-size:18px}
 .cert{border:8px double var(--main)}
 input{font:inherit;width:100%;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);text-align:center}
 button:disabled{opacity:.5;cursor:default}
@@ -55,7 +55,13 @@ const L=[["أ","أَلِف","أَرْنَب","🐇",0],["ب","بَاء","بَط�
 // word, parts
 const W=[["دَرَسَ",["دَ","رَ","سَ"]],["زَرَعَ",["زَ","رَ","عَ"]],["كَتَبَ",["كَ","تَ","بَ"]],["أَكَلَ",["أَ","كَ","لَ"]],["بَاب",["بَا","ب"]],["دَار",["دَا","ر"]],["نُور",["نُو","ر"]],["فِيل",["فِي","ل"]],["قَلَم",["قَ","لَ","م"]],["مَاما",["مَا","ما"]],["بَابا",["بَا","با"]],["سُوق",["سُو","ق"]]];
 const S=["أَنَا أَقْرَأُ.","هٰذَا بَابٌ.","هٰذَا قَلَمٌ.","أَبِي زَرَعَ.","أُمِّي تَكْتُبُ.","أَنَا أَذْهَبُ إِلَى السُّوقِ.","الْعِلْمُ نُورٌ."];
-const LIFE=[["دُخُول","🚪"],["خُرُوج","🏃"],["خَطَر","⚠️"],["مَمْنُوع","⛔"],["صَيْدَلِيَّة","💊"],["مُسْتَشْفَى","🏥"],["مَدْرَسَة","🏫"],["شُرْطَة","👮"],["إِسْعَاف","🚑"],["مَوْقِف","🚌"],["رِجَال","🚹"],["سَيِّدَات","🚺"]];
+const STAGE_NAMES=["أماكن وعلامات مهمة","المواصلات والطريق","المحلات والأماكن","لافتات وتنبيهات"];
+const PER=12;
+const LIFE=[
+["دُخُول","🚪"],["خُرُوج","🏃"],["خَطَر","⚠️"],["مَمْنُوع","⛔"],["صَيْدَلِيَّة","💊"],["مُسْتَشْفَى","🏥"],["مَدْرَسَة","🏫"],["شُرْطَة","👮"],["إِسْعَاف","🚑"],["مَوْقِف","🅿️"],["رِجَال","🚹"],["سَيِّدَات","🚺"],
+["قِفْ","🛑"],["إِشَارَة","🚦"],["عُبُور","🚶"],["أُتُوبِيس","🚌"],["مِتْرُو","🚇"],["قِطَار","🚆"],["مَحَطَّة","🚉"],["تَاكْسِي","🚕"],["تَذَاكِر","🎫"],["مَطَار","🛫"],["كُوبْرِي","🌉"],["بَنْزِين","⛽"],
+["مَخْبَز","🥖"],["بِقَالَة","🏪"],["مَطْعَم","🍽️"],["بَنْك","🏦"],["بَرِيد","📮"],["مَسْجِد","🕌"],["كَنِيسَة","⛪"],["جَزَّار","🥩"],["خُضَار","🥬"],["فَاكِهَة","🍎"],["مَلَابِس","👕"],["مَكْتَبَة","📚"],
+["مَفْتُوح","🔓"],["مُغْلَق","🔒"],["طَوَارِئ","🚨"],["مَطَافِئ","🚒"],["حَمَّام","🚻"],["مِصْعَد","🛗"],["كَهْرَبَاء","⚡"],["مِيَاه","🚰"],["اِسْتِعْلَامَات","ℹ️"],["مَمْنُوعُ التَّدْخِين","🚭"],["اِنْتَبِهْ","👀"],["هُدُوء","🤫"]];
 const N=[["٠","صِفْر"],["١","وَاحِد"],["٢","اِثْنَان"],["٣","ثَلَاثَة"],["٤","أَرْبَعَة"],["٥","خَمْسَة"],["٦","سِتَّة"],["٧","سَبْعَة"],["٨","ثَمَانِيَة"],["٩","تِسْعَة"],["١٠","عَشَرَة"]];
 
 const app=document.getElementById('app');
@@ -80,18 +86,23 @@ const synth=window.speechSynthesis;
 let voice=null;
 function findVoice(){if(synth)voice=synth.getVoices().find(v=>/^ar/i.test(v.lang))||null}
 findVoice();if(synth)synth.onvoiceschanged=findVoice;
-let REC={};
-fetch('audio.json').then(r=>r.ok?r.json():{}).then(d=>REC=d).catch(()=>{});
-let player=null;
+// recorded voices take turns: woman, then man
+const EMBEDDED=/*EMBED*/null;
+let REC=EMBEDDED||{f:{},m:{},any:{}};
+const load_=f=>fetch(f).then(r=>r.ok?r.json():{}).catch(()=>({}));
+if(!EMBEDDED&&location.protocol!=='file:')Promise.all(['audio-female.json','audio-male.json','audio.json'].map(load_)).then(([f,m,any])=>REC={f,m,any});
+let player=null,turn=0;
 function say(t){
   if(player)player.pause();
-  if(REC[t]){
+  const woman=turn++%2===0;
+  const clip=(woman?[REC.f,REC.m]:[REC.m,REC.f]).concat(REC.any).map(x=>x&&x[t]).find(Boolean);
+  if(clip){
     if(synth)synth.cancel();
     const m=document.getElementById('msg');
-    player=new Audio(REC[t]);player.play().catch(()=>{if(m)m.textContent='تعذر تشغيل الصوت. اضغط مرة أخرى.'});return;
+    player=new Audio(clip);player.play().catch(()=>{if(m)m.textContent='تعذر تشغيل الصوت. اضغط مرة أخرى.'});return;
   }
   findVoice();
-  if(synth){synth.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ar-SA';if(voice){u.voice=voice;u.lang=voice.lang}u.rate=.7;synth.speak(u)}
+  if(synth){synth.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ar-SA';if(voice){u.voice=voice;u.lang=voice.lang}u.rate=.7;u.pitch=woman?1.25:.7;synth.speak(u)}
   const m=document.getElementById('msg');
   if(m&&!voice)m.textContent='إذا لم تسمع صوتًا، اطلب من المساعد أن يقرأ: '+t;
 }
@@ -189,10 +200,29 @@ function numbers(){
   N.forEach(([d,n],i)=>r.append(el('button',`<div class="mid">${d}</div><small>${n}</small>`,done.has('N'+i)?'seen':'',function(){mark('N'+i);this.classList.add('seen');say(n)})));
   add(r,msg(),el('p','تدريب: اقرأ أرقام هاتف شخص تعرفه، وأسعار الأشياء.','card'));
 }
+// street words: four stages, each opens after the previous one is finished
+const stageCount=s=>[...Array(PER).keys()].filter(k=>done.has('F'+(s*PER+k))).length;
+const stageOpen=s=>s===0||stageCount(s-1)===PER||stageCount(s)>0;
 function life(){
-  page('كلمات تراها كل يوم',true);const r=el('div','','cards');
-  LIFE.forEach(([w,p],i)=>r.append(el('button',`<div class="icon">${p}</div><div class="mid">${w}</div>`,done.has('F'+i)?'seen':'',function(){mark('F'+i);this.classList.add('seen');say(w)})));
-  add(r,msg());
+  page('كلمات في الشارع',true);
+  const list=el('div','','list');
+  STAGE_NAMES.forEach((n,s)=>{
+    const open=stageOpen(s),c=stageCount(s);
+    const b=el('button',`<span class="icon">${!open?'🔒':c===PER?'✅':'🚏'}</span><span>المرحلة ${s+1}: ${n}</span><span class="pct">${c} من ${PER}</span>`,'',()=>stage(s));
+    b.disabled=!open;list.append(b)});
+  add(list,el('p','اضغط على كل كلمة في المرحلة لتفتح المرحلة التي بعدها.','note'));
+}
+function stage(s){
+  page(`المرحلة ${s+1}: ${STAGE_NAMES[s]}`,true);
+  const r=el('div','','cards'),after=el('div','','list');
+  function finish(){
+    if(stageCount(s)<PER||after.childElementCount)return;
+    after.append(el('div','🌟 أحسنت! أكملت المرحلة','card'));
+    if(s+1<STAGE_NAMES.length)after.append(el('button','المرحلة التالية ⬅️','primary',()=>stage(s+1)));
+  }
+  LIFE.slice(s*PER,(s+1)*PER).forEach(([w,p],k)=>{const i=s*PER+k;
+    r.append(el('button',`<div class="icon">${p}</div><div class="mid">${w}</div>`,done.has('F'+i)?'seen':'',function(){mark('F'+i);this.classList.add('seen');say(w);finish()}))});
+  add(r,msg(),after,el('button','كل المراحل','',life));finish();
 }
 function shuffle(a){for(let i=a.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[a[i],a[k]]=[a[k],a[i]]}return a}
 function quiz(n,score){
@@ -265,7 +295,7 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;if(
 addEventListener('appinstalled',()=>{installEvent=null});
 function installUI(){
   const box=el('div','','list');onHome=box;
-  if(!standalone){
+  if(!standalone&&location.protocol!=='file:'){
     box.append(el('button','📲 ثبّت التطبيق','primary',async()=>{
       if(installEvent){const e=installEvent;installEvent=null;e.prompt();return}
       help.hidden=false}));
