@@ -1,5 +1,5 @@
 // network first so updates arrive; saved copy when offline
-const CACHE='iqra-v6';
+const CACHE='iqra-v7';
 const FILES=['./','index.html','manifest.json','icon-192.png','icon-512.png','icon-maskable-512.png','privacy.html'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES).then(()=>Promise.all(['audio.json','audio-female.json','audio-male.json'].map(f=>c.add(f).catch(()=>{}))))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('iqra-')&&x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});

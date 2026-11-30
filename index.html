@@ -40,6 +40,11 @@ button:disabled{opacity:.5;cursor:default}
 .things{font-size:30px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .gone{position:relative;opacity:.35}
 .gone::after{content:"✖";position:absolute;inset:0;color:#c00;display:flex;align-items:center;justify-content:center}
+.choice .mid,.card .mid,.piece .mid,#built .mid{overflow-wrap:anywhere}
+.choice{min-width:0;max-width:100%}
+.choice .mid{font-size:34px}
+.piece .mid,#built .mid{font-size:34px;overflow-wrap:anywhere}
+.piece,#built{max-width:100%}
 .forms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 .seen{border-color:var(--main)!important;border-width:4px!important}
 .card{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:16px;text-align:center;margin:12px 0}
@@ -69,6 +74,17 @@ const LIFE=[
 ["مَفْتُوح","🔓"],["مُغْلَق","🔒"],["طَوَارِئ","🚨"],["مَطَافِئ","🚒"],["حَمَّام","🚻"],["مِصْعَد","🛗"],["كَهْرَبَاء","⚡"],["مِيَاه","🚰"],["اِسْتِعْلَامَات","ℹ️"],["مَمْنُوعُ التَّدْخِين","🚭"],["اِنْتَبِهْ","👀"],["هُدُوء","🤫"]];
 const N=[["٠","صِفْر"],["١","وَاحِد"],["٢","اِثْنَان"],["٣","ثَلَاثَة"],["٤","أَرْبَعَة"],["٥","خَمْسَة"],["٦","سِتَّة"],["٧","سَبْعَة"],["٨","ثَمَانِيَة"],["٩","تِسْعَة"],["١٠","عَشَرَة"]];
 
+// split: "word|part-part-part"
+const MORE_W=("ذَهَبَ|ذَ-هَ-بَ خَرَجَ|خَ-رَ-جَ جَلَسَ|جَ-لَ-سَ فَتَحَ|فَ-تَ-حَ رَسَمَ|رَ-سَ-مَ شَرِبَ|شَ-رِ-بَ لَعِبَ|لَ-عِ-بَ سَمِعَ|سَ-مِ-عَ حَمَلَ|حَ-مَ-لَ وَقَفَ|وَ-قَ-فَ طَبَخَ|طَ-بَ-خَ غَسَلَ|غَ-سَ-لَ "+
+"مَال|مَا-ل نَار|نَا-ر جَار|جَا-ر تِين|تِي-ن دِين|دِي-ن عِيد|عِي-د تُوت|تُو-ت فُول|فُو-ل حُوت|حُو-ت كِتَاب|كِ-تَا-ب حَلِيب|حَ-لِي-ب صَابُون|صَا-بُو-ن "+
+"بَيْت|بَيْ-ت لَيْل|لَيْ-ل يَوْم|يَوْ-م مَوْز|مَوْ-ز خُبْز|خُبْ-ز شَمْس|شَمْ-س قَلْب|قَلْ-ب بِنْت|بِنْ-ت أُخْت|أُخْ-ت مِلْح|مِلْ-ح نَهْر|نَهْ-ر بَحْر|بَحْ-ر").split(' ').map(x=>{const [w,p]=x.split('|');return [w,p.split('-')]});
+W.push(...MORE_W);
+S.push("أَنَا أَكْتُبُ.","هٰذَا بَيْتٌ.","أَبِي خَرَجَ.",
+"أُمِّي تَطْبُخُ الطَّعَامَ.","أَخِي يَلْعَبُ.","أُخْتِي تَقْرَأُ.","الْبَابُ مَفْتُوحٌ.","هٰذَا بَيْتِي.","أَنَا أُحِبُّ أُسْرَتِي.","جَدِّي يَجْلِسُ.","الْوَلَدُ يَشْرَبُ الْحَلِيبَ.","الْبِنْتُ تَغْسِلُ يَدَهَا.","فِي الْبَيْتِ مَطْبَخٌ.",
+"أَنَا أَذْهَبُ إِلَى الْعَمَلِ.","أَشْتَرِي الْخُبْزَ مِنَ الْمَخْبَزِ.","أَنَا أَرْكَبُ الْأُتُوبِيسَ.","السُّوقُ قَرِيبٌ مِنَ الْبَيْتِ.","أَغْسِلُ يَدِي قَبْلَ الْأَكْلِ.","أَنَا أَنَامُ مُبَكِّرًا.","أَنَا أَصْحُو فِي الصَّبَاحِ.","ثَمَنُ الْخُبْزِ خَمْسَةُ جُنَيْهَاتٍ.","أَنَا أَشْرَبُ الْمَاءَ النَّظِيفَ.","الْعَامِلُ نَشِيطٌ.",
+"ذَهَبْتُ إِلَى الطَّبِيبِ.","اشْتَرَيْتُ الدَّوَاءَ مِنَ الصَّيْدَلِيَّةِ.","آخُذُ الدَّوَاءَ فِي مَوْعِدِهِ.","قِفْ عِنْدَ الْإِشَارَةِ الْحَمْرَاءِ.","لَا تَعْبُرِ الطَّرِيقَ بِسُرْعَةٍ.","التَّدْخِينُ مَمْنُوعٌ هُنَا.","أَنَا أَكْتُبُ اسْمِي بِنَفْسِي.","أَقْرَأُ اللَّافِتَةَ فِي الشَّارِعِ.","التَّعَلُّمُ لَيْسَ لَهُ عُمْرٌ.","أَنَا الْآنَ أَقْرَأُ وَأَكْتُبُ.");
+const W_STAGES=["كلمات سهلة","أفعال من ثلاثة حروف","المد: ا و ي","السكون"],W_PER=12;
+const S_STAGES=["جمل قصيرة","البيت والأسرة","يومي وعملي","الصحة والشارع"],S_PER=10;
 const TEENS=["أَحَدَ عَشَرَ","اِثْنَا عَشَرَ","ثَلَاثَةَ عَشَرَ","أَرْبَعَةَ عَشَرَ","خَمْسَةَ عَشَرَ","سِتَّةَ عَشَرَ","سَبْعَةَ عَشَرَ","ثَمَانِيَةَ عَشَرَ","تِسْعَةَ عَشَرَ","عِشْرُونَ"];
 const OPS={'+':"زَائِد",'-':"نَاقِص"};
 const app=document.getElementById('app');
@@ -154,7 +170,7 @@ function home(){
   const v=percent();
   add(el('div',`<b>إنجازك: ${v}%</b>${bar(v)}`,'card'));
   const list=el('div','','list');
-  [["🔤","١- الحروف",letters,'L'],["🗣️","٢- الحركات",harakat,'H'],["🧩","٣- تركيب الكلمات",()=>words(firstLeft('W')),'W'],["📝","٤- قراءة الجمل",()=>sentences(firstLeft('S')),'S'],["🔢","٥- الأرقام",numbers,'N'],["🚏","٦- كلمات في الشارع",life,'F'],["🧮","٧- الجمع والطرح",math,'M'],["⭐","تمرين",()=>quiz(0,0)]]
+  [["🔤","١- الحروف",letters,'L'],["🗣️","٢- الحركات",harakat,'H'],["🧩","٣- تركيب الكلمات",wordStages,'W'],["📝","٤- قراءة الجمل",sentenceStages,'S'],["🔢","٥- الأرقام",numbers,'N'],["🚏","٦- كلمات في الشارع",life,'F'],["🧮","٧- الجمع والطرح",math,'M'],["⭐","التمارين",exercises]]
   .forEach(([i,t,f,p])=>{
     const st=p?(count(p)===PARTS[p]?'✅':`${count(p)} من ${PARTS[p]}`):'';
     list.append(el('button',`<span class="icon">${i}</span><span>${t}</span><span class="pct">${st}</span>`,'',f))});
@@ -213,19 +229,21 @@ function harakat(){
   show(1);add(out,msg(),el('h2','الحروف'),g);
 }
 function words(i){
-  const [w,parts]=W[i];page(`ركّب الكلمة (${i+1} من ${W.length})`,true);
+  const [w,parts]=W[i];page(`${W_STAGES[Math.floor(i/W_PER)]}: ${i%W_PER+1} من ${W_PER}`,true);
   add(el('p','اقرأ كل جزء وحده، ثم اقرأ الكلمة كلها.','card'),
   row(...parts.map(p=>el('button',`<span class="mid">${p}</span>`,'',()=>say(p)))));
   const full=el('div','<div class="big">؟</div>','card');
   add(full,el('button','👀 أظهر الكلمة واسمعها','primary',()=>{mark('W'+i);full.innerHTML=`<div class="big">${w}</div>`;say(w)}),msg(),
-  row(el('button','التالي ⬅️','',()=>i+1<W.length?words(i+1):home())));
+  row(el('button','🧩 رتّب المقاطع','',()=>arrange(parts,'','رتّب الكلمة',w,'رجوع للدرس ⬅️',()=>words(i))),
+  el('button','التالي ⬅️','',()=>(i+1)%W_PER?words(i+1):wordStages())));
 }
 function sentences(i){
-  page(`اقرأ الجملة (${i+1} من ${S.length})`,true);
+  page(`${S_STAGES[Math.floor(i/S_PER)]}: ${i%S_PER+1} من ${S_PER}`,true);
   add(el('div',`<div class="mid">${S[i]}</div>`,'card'),el('p','حاول أن تقرأ وحدك أولًا، وبعدها اسمع.'),
   row(el('button','🔊 اسمع الجملة','primary',()=>say(S[i]))),
   row(el('button','👆 كلمة كلمة','',function(){this.onclick=null;const r=row(...S[i].replace('.','').split(' ').map(x=>el('button',x,'',()=>say(x))));document.getElementById('msg').before(r)})),
-  msg(),row(el('button','✅ قرأتها، التالي','',()=>{mark('S'+i);i+1<S.length?sentences(i+1):home()})));
+  msg(),row(el('button','🔀 رتّب الكلمات','',()=>arrange(tokens(S[i]),' ','رتّب الجملة',S[i],'رجوع للدرس ⬅️',()=>sentences(i))),
+  el('button','✅ قرأتها، التالي','',()=>{mark('S'+i);(i+1)%S_PER?sentences(i+1):sentenceStages()})));
 }
 function numbers(){
   page('الأرقام',true);const r=el('div','','row');
@@ -313,6 +331,84 @@ function mathQ(s,right,prev){
     if(answered)return;const m=document.getElementById('msg');
     if(x===q.ans){answered=true;b.classList.add('ok');m.textContent='✅ صحيح!';next.hidden=false}
     else{b.classList.add('no');m.textContent='❌ حاول مرة أخرى، عُدّ بهدوء'}});b.dataset.v=x;return b})),msg(),row(next));
+}
+// stages shared by words and sentences
+function stageList(title,prefix,names,per,open){
+  page(title,true);
+  const list=el('div','','list');
+  const n=s=>[...Array(per).keys()].filter(k=>done.has(prefix+(s*per+k))).length;
+  names.forEach((name,s)=>{
+    const ok=s===0||n(s-1)===per||n(s)>0;
+    const b=el('button',`<span class="icon">${!ok?'🔒':n(s)===per?'✅':'📗'}</span><span>المرحلة ${s+1}: ${name}</span><span class="pct">${n(s)} من ${per}</span>`,'',()=>{
+      const left=[...Array(per).keys()].find(k=>!done.has(prefix+(s*per+k)));open(s*per+(left||0))});
+    b.disabled=!ok;list.append(b)});
+  add(list);
+}
+const wordStages=()=>stageList('تركيب الكلمات','W',W_STAGES,W_PER,words);
+const sentenceStages=()=>stageList('قراءة الجمل','S',S_STAGES,S_PER,sentences);
+const plain=t=>t.replace(/[\u064B-\u0652\u0670]/g,'');
+const tokens=s=>s.replace('.','').split(' ');
+// tap the pieces in the right order
+function arrange(parts,gap,title,full,nextLabel,onNext){
+  page(title,true);
+  let order=shuffle([...parts.keys()]);
+  if(parts.length>1&&order.every((k,i)=>plain(parts[k])===plain(parts[i])))order.reverse();
+  const out=el('div','<span class="mid">…</span>','card');out.id='built';
+  let at=0;
+  const next=el('button',nextLabel,'primary',onNext);next.hidden=true;
+  const pool=row(...order.map(k=>{const b=el('button',`<span class="mid">${parts[k]}</span>`,'piece',()=>{
+    const m=document.getElementById('msg');
+    if(plain(parts[k])!==plain(parts[at])){b.classList.add('no');m.textContent='❌ ليست هذه، حاول مرة أخرى';return}
+    b.disabled=true;pool.querySelectorAll('.no').forEach(x=>x.classList.remove('no'));at++;
+    out.innerHTML=`<span class="mid">${parts.slice(0,at).join(gap)}</span>`;m.textContent='';
+    if(at===parts.length){out.innerHTML=`<span class="mid">${full}</span>`;out.classList.add('ok');m.textContent='✅ أحسنت!';next.hidden=false;say(full)}
+  });b.dataset.t=parts[k];return b}));
+  add(el('p','اضغط بالترتيب الصحيح.','card'),el('button','🔊 اسمع','',()=>say(full)),out,pool,msg(),row(next));
+}
+// exercises
+function exercises(){
+  page('التمارين',true);
+  const list=el('div','','list');
+  [["🔤","أول حرف في الكلمة",()=>quiz(0,0)],["🖼️","اقرأ واختر الصورة",()=>readPick(0,0)],["🧩","رتّب مقاطع الكلمة",()=>orderGame('W',0)],["🔀","رتّب كلمات الجملة",()=>orderGame('S',0)],["✏️","أكمل الجملة",()=>fill(0,0)]]
+  .forEach(([i,t,f])=>list.append(el('button',`<span class="icon">${i}</span><span>${t}</span>`,'',f)));
+  add(list);
+}
+const ROUND=10;
+function finished(score,again){
+  page('انتهى التمرين',true);
+  add(el('div',`<div class="icon">🌟</div>${score===null?'أكملت التمرين.':`إجاباتك الصحيحة من أول مرة: ${score} من ${ROUND}`}<br>أحسنت على المحاولة!`,'card'));
+  const l=el('div','','list');l.append(el('button','🔁 تمرين جديد','primary',again),el('button','كل التمارين','',exercises));add(l);
+}
+function choose(n,score,title,body,options,nextQ){
+  page(`${title}: ${n+1} من ${ROUND}`,true);add(el('div',body,'card'));
+  let first=true,solved=false,total=score;
+  const next=el('button','التالي ⬅️','primary',()=>nextQ(n+1,total));next.hidden=true;
+  add(row(...shuffle(options).map(([t,right])=>{const b=el('button',`<span class="mid">${t}</span>`,'choice',()=>{
+    if(solved)return;const m=document.getElementById('msg');
+    if(right){solved=true;if(first)total++;b.classList.add('ok');m.textContent='✅ صحيح!';next.hidden=false}
+    else{first=false;b.classList.add('no');m.textContent='❌ حاول مرة أخرى'}});if(right)b.dataset.right=1;return b})),msg(),row(next));
+}
+function readPick(n,score){
+  if(n===ROUND)return finished(score,()=>readPick(0,0));
+  const i=rnd(0,LIFE.length-1),others=shuffle([...LIFE.keys()].filter(k=>k!==i)).slice(0,2);
+  choose(n,score,'اقرأ واختر',`<div class="mid">${LIFE[i][0]}</div><div>اختر الصورة المناسبة</div>`,[i,...others].map(k=>[LIFE[k][1],k===i]),readPick);
+}
+function orderGame(kind,n,used=[]){
+  if(n===ROUND)return finished(null,()=>orderGame(kind,0));
+  const data=kind==='W'?W:S;
+  let i;do{i=rnd(0,data.length-1)}while(used.includes(i));
+  const parts=kind==='W'?data[i][1]:tokens(data[i]),full=kind==='W'?data[i][0]:data[i];
+  arrange(parts,kind==='W'?'':' ',`${kind==='W'?'رتّب الكلمة':'رتّب الجملة'}: ${n+1} من ${ROUND}`,full,'التالي ⬅️',()=>orderGame(kind,n+1,[...used,i]));
+}
+// sentence, missing word, two wrong choices
+const FILL=[["الْوَلَدُ يَشْرَبُ ...","الْحَلِيبَ","الْكِتَابَ","الْبَابَ"],["أُمِّي تَطْبُخُ ...","الطَّعَامَ","الْقَلَمَ","الشَّارِعَ"],["أَشْتَرِي الْخُبْزَ مِنَ ...","الْمَخْبَزِ","الْمُسْتَشْفَى","الْمَدْرَسَةِ"],["ذَهَبَ الْمَرِيضُ إِلَى ...","الطَّبِيبِ","الْجَزَّارِ","الْمَطَارِ"],["أَكْتُبُ بِـ...","الْقَلَمِ","الْخُبْزِ","الْمَاءِ"],["أَقْرَأُ فِي ...","الْكِتَابِ","الْمِلْحِ","الْمِفْتَاحِ"],["أَغْسِلُ يَدِي بِالْمَاءِ وَ...","الصَّابُونِ","الْمِلْحِ","الْخَشَبِ"],["أَفْتَحُ الْبَابَ بِـ...","الْمِفْتَاحِ","الْمَوْزِ","الْكِتَابِ"],["يَسْبَحُ الْحُوتُ فِي ...","الْبَحْرِ","الْبَيْتِ","السُّوقِ"],["نَنَامُ فِي ...","اللَّيْلِ","الطَّبَقِ","الْكُوبِ"],["قِفْ عِنْدَ الْإِشَارَةِ ...","الْحَمْرَاءِ","اللَّذِيذَةِ","النَّائِمَةِ"],["آخُذُ الدَّوَاءَ مِنَ ...","الصَّيْدَلِيَّةِ","الْمَخْبَزِ","الْمَوْقِفِ"],["أُصَلِّي فِي ...","الْمَسْجِدِ","الْقِطَارِ","الْمَطْعَمِ"],["الْمَوْزُ ... لَذِيذَةٌ","فَاكِهَةٌ","سَيَّارَةٌ","مَدْرَسَةٌ"]];
+FILL[13]=["التُّفَّاحَةُ ... لَذِيذَةٌ","فَاكِهَةٌ","سَيَّارَةٌ","مَدْرَسَةٌ"];
+let fillOrder=[];
+function fill(n,score){
+  if(n===ROUND)return finished(score,()=>fill(0,0));
+  if(n===0)fillOrder=shuffle([...FILL.keys()]);
+  const [q,a,x,y]=FILL[fillOrder[n]];
+  choose(n,score,'أكمل الجملة',`<div class="mid">${q}</div>`,[[a,true],[x,false],[y,false]],fill);
 }
 function shuffle(a){for(let i=a.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[a[i],a[k]]=[a[k],a[i]]}return a}
 function quiz(n,score){
