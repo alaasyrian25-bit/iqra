@@ -35,6 +35,11 @@ button:disabled{opacity:.5;cursor:default}
 .confetti{position:fixed;top:-40px;font-size:28px;pointer-events:none;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 @media(prefers-reduced-motion:reduce){.confetti{display:none}}
+.overlay{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.overlay .card{max-width:460px}
+.things{font-size:30px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.gone{position:relative;opacity:.35}
+.gone::after{content:"✖";position:absolute;inset:0;color:#c00;display:flex;align-items:center;justify-content:center}
 .forms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 .seen{border-color:var(--main)!important;border-width:4px!important}
 .card{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:16px;text-align:center;margin:12px 0}
@@ -64,13 +69,15 @@ const LIFE=[
 ["مَفْتُوح","🔓"],["مُغْلَق","🔒"],["طَوَارِئ","🚨"],["مَطَافِئ","🚒"],["حَمَّام","🚻"],["مِصْعَد","🛗"],["كَهْرَبَاء","⚡"],["مِيَاه","🚰"],["اِسْتِعْلَامَات","ℹ️"],["مَمْنُوعُ التَّدْخِين","🚭"],["اِنْتَبِهْ","👀"],["هُدُوء","🤫"]];
 const N=[["٠","صِفْر"],["١","وَاحِد"],["٢","اِثْنَان"],["٣","ثَلَاثَة"],["٤","أَرْبَعَة"],["٥","خَمْسَة"],["٦","سِتَّة"],["٧","سَبْعَة"],["٨","ثَمَانِيَة"],["٩","تِسْعَة"],["١٠","عَشَرَة"]];
 
+const TEENS=["أَحَدَ عَشَرَ","اِثْنَا عَشَرَ","ثَلَاثَةَ عَشَرَ","أَرْبَعَةَ عَشَرَ","خَمْسَةَ عَشَرَ","سِتَّةَ عَشَرَ","سَبْعَةَ عَشَرَ","ثَمَانِيَةَ عَشَرَ","تِسْعَةَ عَشَرَ","عِشْرُونَ"];
+const OPS={'+':"زَائِد",'-':"نَاقِص"};
 const app=document.getElementById('app');
 // progress: one key per finished item
 function load(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
 function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 let done=new Set(load('iqra-done',load('iqra-seen',[]).map(i=>'L'+i)));
 let who=load('iqra-name','');
-const PARTS={L:L.length,H:7,W:W.length,S:S.length,N:N.length,F:LIFE.length};
+const PARTS={L:L.length,H:7,W:W.length,S:S.length,N:N.length,F:LIFE.length,M:4};
 function mark(k){if(!done.has(k)){done.add(k);store('iqra-done',[...done])}}
 const count=p=>[...Array(PARTS[p]).keys()].filter(i=>done.has(p+i)).length;
 const lessonsDone=()=>Object.keys(PARTS).every(p=>count(p)===PARTS[p]);
@@ -92,19 +99,44 @@ let REC=EMBEDDED||{f:{},m:{},any:{}};
 const load_=f=>fetch(f).then(r=>r.ok?r.json():{}).catch(()=>({}));
 if(!EMBEDDED&&location.protocol!=='file:')Promise.all(['audio-female.json','audio-male.json','audio.json'].map(load_)).then(([f,m,any])=>REC={f,m,any});
 let player=null,turn=0;
-function say(t){
+// shown once per visit, only when there is no recording and no Arabic voice
+let warned=false,watch=null;
+function noArabic(){
+  if(warned)return;warned=true;
+  const back=el('div','','overlay'),box=el('div','<p>جهازك مفيهوش صوت عربي. ثبّت صوت عربي من إعدادات النص إلى كلام (Text-to-speech) في الموبايل ثم جرّب تاني.</p>','card');
+  box.setAttribute('role','alertdialog');box.setAttribute('aria-modal','true');
+  const ok=el('button','موافق','primary',()=>back.remove());
+  box.append(ok);back.append(box);document.body.append(back);ok.focus();
+}
+let sayId=0;
+function say(t,then,sameVoice){
+  const id=++sayId,after=()=>{if(then&&id===sayId)then()};
+  clearTimeout(watch);
   if(player)player.pause();
-  const woman=turn++%2===0;
+  if(!sameVoice)turn++;
+  const woman=(turn-1)%2===0;
   const clip=(woman?[REC.f,REC.m]:[REC.m,REC.f]).concat(REC.any).map(x=>x&&x[t]).find(Boolean);
   if(clip){
     if(synth)synth.cancel();
     const m=document.getElementById('msg');
-    player=new Audio(clip);player.play().catch(()=>{if(m)m.textContent='تعذر تشغيل الصوت. اضغط مرة أخرى.'});return;
+    player=new Audio(clip);player.onended=after;player.play().catch(()=>{if(m)m.textContent='تعذر تشغيل الصوت. اضغط مرة أخرى.'});return;
   }
   findVoice();
-  if(synth){synth.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ar-SA';if(voice){u.voice=voice;u.lang=voice.lang}u.rate=.7;u.pitch=woman?1.25:.7;synth.speak(u)}
-  const m=document.getElementById('msg');
-  if(m&&!voice)m.textContent='إذا لم تسمع صوتًا، اطلب من المساعد أن يقرأ: '+t;
+  if(!synth){noArabic();return}
+  synth.cancel();
+  const u=new SpeechSynthesisUtterance(t);u.lang='ar-SA';if(voice){u.voice=voice;u.lang=voice.lang}u.rate=.7;u.pitch=woman?1.25:.7;
+  if(!voice){
+    // the device lists voices but none is Arabic
+    if(synth.getVoices().length)noArabic();
+    // no list at all: warn only if speech never starts
+    else{const timer=watch=setTimeout(noArabic,3000);u.onstart=()=>clearTimeout(timer)}
+  }
+  u.onerror=e=>{
+    if(e.error==='language-unavailable'||e.error==='voice-unavailable'){clearTimeout(watch);noArabic()}
+    else if(e.error==='not-allowed')clearTimeout(watch);
+  };
+  u.onend=after;
+  synth.speak(u);
 }
 function el(tag,html,cls,fn){const e=document.createElement(tag);e.innerHTML=html;if(cls)e.className=cls;if(fn)e.onclick=fn;if(tag==='button')e.type='button';return e}
 function add(...n){app.append(...n)}
@@ -122,7 +154,7 @@ function home(){
   const v=percent();
   add(el('div',`<b>إنجازك: ${v}%</b>${bar(v)}`,'card'));
   const list=el('div','','list');
-  [["🔤","١- الحروف",letters,'L'],["🗣️","٢- الحركات",harakat,'H'],["🧩","٣- تركيب الكلمات",()=>words(firstLeft('W')),'W'],["📝","٤- قراءة الجمل",()=>sentences(firstLeft('S')),'S'],["🔢","٥- الأرقام",numbers,'N'],["🚏","٦- كلمات في الشارع",life,'F'],["⭐","تمرين",()=>quiz(0,0)]]
+  [["🔤","١- الحروف",letters,'L'],["🗣️","٢- الحركات",harakat,'H'],["🧩","٣- تركيب الكلمات",()=>words(firstLeft('W')),'W'],["📝","٤- قراءة الجمل",()=>sentences(firstLeft('S')),'S'],["🔢","٥- الأرقام",numbers,'N'],["🚏","٦- كلمات في الشارع",life,'F'],["🧮","٧- الجمع والطرح",math,'M'],["⭐","تمرين",()=>quiz(0,0)]]
   .forEach(([i,t,f,p])=>{
     const st=p?(count(p)===PARTS[p]?'✅':`${count(p)} من ${PARTS[p]}`):'';
     list.append(el('button',`<span class="icon">${i}</span><span>${t}</span><span class="pct">${st}</span>`,'',f))});
@@ -131,7 +163,7 @@ function home(){
   f.disabled=!open;list.append(f);
   if(done.has('PASS'))list.append(el('button','🎉 شاهد الاحتفال والشهادة','primary',celebrate));
   add(list);
-  if(!open)add(el('p','🔒 أكمل الدروس الستة ليفتح الاختبار الأخير.','note'));
+  if(!open)add(el('p','🔒 أكمل الدروس السبعة ليفتح الاختبار الأخير.','note'));
   add(el('p','للمساعد: الصوت يعتمد على وجود صوت عربي في الجهاز. اجلس مع المتعلم في أول الدروس، وصحح له النطق. درس قصير (١٥–٢٠ دقيقة) كل يوم يكفي للبداية.','note'));
   installUI();
   const reset=el('button','🔄 متعلم جديد (مسح الإنجاز)','',()=>{
@@ -223,6 +255,64 @@ function stage(s){
   LIFE.slice(s*PER,(s+1)*PER).forEach(([w,p],k)=>{const i=s*PER+k;
     r.append(el('button',`<div class="icon">${p}</div><div class="mid">${w}</div>`,done.has('F'+i)?'seen':'',function(){mark('F'+i);this.classList.add('seen');say(w);finish()}))});
   add(r,msg(),after,el('button','كل المراحل','',life));finish();
+}
+// simple adding and taking away: four stages, 5 correct answers finish a stage
+const MATH=[["الجمع بالصور","➕"],["الطرح بالصور","➖"],["جمع وطرح حتى ٢٠","🔢"],["حساب الفلوس","💵"]];
+const GOAL=5;
+const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const numberName=n=>n<=10?N[n][1]:TEENS[n-11];
+const mathOpen=s=>s===0||done.has('M'+(s-1))||done.has('M'+s);
+function math(){
+  page('الجمع والطرح',true);
+  const list=el('div','','list');
+  MATH.forEach(([n,icon],s)=>{
+    const open=mathOpen(s);
+    const b=el('button',`<span class="icon">${open?icon:'🔒'}</span><span>المرحلة ${s+1}: ${n}</span><span class="pct">${done.has('M'+s)?'✅':''}</span>`,'',()=>mathQ(s,0));
+    b.disabled=!open;list.append(b)});
+  add(list,el('p','أجب عن ٥ أسئلة إجابة صحيحة لتفتح المرحلة التالية.','note'));
+}
+function makeQuestion(s){
+  const op=s===0?'+':s===1?'-':Math.random()<.5?'+':'-';
+  const max=s<2?10:20;
+  let a,b;
+  if(op==='+'){a=rnd(1,max-1);b=rnd(1,Math.min(max-a,s<2?9:10))}
+  else{a=rnd(2,max);b=rnd(1,Math.min(a,10))}
+  return {a,b,op,ans:op==='+'?a+b:a-b};
+}
+// reads number, operation, number in one voice
+function sayParts(parts,k=0){say(parts[k],k+1<parts.length?()=>sayParts(parts,k+1):null,k>0)}
+function pictures(q){
+  const one=(x,gone)=>`<span class="${gone?'gone':''}">${x}</span>`;
+  if(q.op==='+')return `<div class="things">${Array(q.a).fill(one('🍎')).join('')}</div><div class="mid">+</div><div class="things">${Array(q.b).fill(one('🍎')).join('')}</div>`;
+  return `<div class="things">${[...Array(q.a).keys()].map(k=>one('🍎',k>=q.a-q.b)).join('')}</div><small>التفاح المشطوب أخذناه</small>`;
+}
+function mathQ(s,right,prev){
+  if(right===GOAL){
+    mark('M'+s);page('🌟 أحسنت!',true);
+    add(el('div',`<div class="icon">👏</div>أكملت المرحلة: ${MATH[s][0]}`,'card'));
+    const l=el('div','','list');
+    if(s+1<MATH.length)l.append(el('button','المرحلة التالية ⬅️','primary',()=>mathQ(s+1,0)));
+    l.append(el('button','كل المراحل','',math));add(l);return;
+  }
+  let q=makeQuestion(s),key=q.a+q.op+q.b;
+  while(key===prev){q=makeQuestion(s);key=q.a+q.op+q.b}
+  page(`${MATH[s][0]}: ${ar(right+1)} من ${ar(GOAL)}`,true);
+  const sum=`<div class="mid"><bdi dir="rtl">${ar(q.a)} ${q.op==='+'?'+':'−'} ${ar(q.b)} = ؟</bdi></div>`;
+  let body=sum;
+  if(s<2)body=pictures(q)+sum;
+  if(s===3)body=(q.op==='+'
+    ?`<p>اشتريت خبزًا بـ ${ar(q.a)} جنيه، ولبنًا بـ ${ar(q.b)} جنيه.<br><b>كم تدفع؟</b></p>`
+    :`<p>معك ${ar(q.a)} جنيه، دفعت منها ${ar(q.b)} جنيه.<br><b>كم بقي معك؟</b></p>`)+sum;
+  add(el('div',body,'card'),el('button','🔊 اسمع المسألة','',()=>sayParts([numberName(q.a),OPS[q.op],numberName(q.b)])));
+  const set=new Set([q.ans]);
+  while(set.size<3){const x=q.ans+rnd(-3,3);if(x>=0&&x<=20)set.add(x)}
+  let answered=false;
+  const next=el('button','التالي ⬅️','primary',()=>mathQ(s,right+1,key));next.hidden=true;
+  add(row(...shuffle([...set]).map(x=>{const b=el('button',`<span class="mid">${ar(x)}</span>`,'answer',()=>{
+    if(answered)return;const m=document.getElementById('msg');
+    if(x===q.ans){answered=true;b.classList.add('ok');m.textContent='✅ صحيح!';next.hidden=false}
+    else{b.classList.add('no');m.textContent='❌ حاول مرة أخرى، عُدّ بهدوء'}});b.dataset.v=x;return b})),msg(),row(next));
 }
 function shuffle(a){for(let i=a.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[a[i],a[k]]=[a[k],a[i]]}return a}
 function quiz(n,score){
